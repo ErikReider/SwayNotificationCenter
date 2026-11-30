@@ -216,7 +216,6 @@ sudo xbps-install -S SwayNotificationCenter
 - `json-glib`
 - `libadwaita`
 - `gvfs`
-- `granite7`
 
 ##### Optional Dependencies
 

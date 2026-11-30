@@ -27,7 +27,6 @@ BuildRequires:  pkgconfig(gee-0.8) >= 0.20
 BuildRequires:  pkgconfig(bash-completion)
 BuildRequires:  pkgconfig(fish)
 BuildRequires:  pkgconfig(libpulse)
-BuildRequires:  pkgconfig(granite-7)
 BuildRequires:  systemd-devel
 BuildRequires:  systemd
 BuildRequires:  sassc

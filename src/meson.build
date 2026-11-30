@@ -91,7 +91,6 @@ app_deps = [
   dependency('gtk4-wayland', version: '>= 4.16.5'),
   dependency('json-glib-1.0', version: '>= 1.0'),
   dependency('libadwaita-1', version: '>= 1.6.1'),
-  dependency('granite-7', version: '>= 7.5.0'),
   cc.find_library('m', required : true),
   vala.find_library('posix'),
   dependency('gee-0.8', version: '>=0.20.6'),

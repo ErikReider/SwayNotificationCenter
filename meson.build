@@ -1,5 +1,5 @@
 project('sway-notification-center', ['c', 'vala'],
-  version: '0.12.6',
+  version: '0.12.7',
   meson_version: '>= 0.60.0',
   default_options: [ 'warning_level=2' ],
 )

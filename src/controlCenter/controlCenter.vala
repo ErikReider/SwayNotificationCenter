@@ -155,7 +155,12 @@ namespace SwayNotificationCenter {
             if (get_focus () is Gtk.Editable) {
                 return false;
             }
-            switch (Gdk.keyval_name (keyval)) {
+            string ?key_name = Gdk.keyval_name (keyval);
+            if (ConfigModel.instance.keyboard_shortcuts_vim && key_name == "q") {
+                this.set_visibility (false);
+                return true;
+            }
+            switch (key_name) {
                 case "D":
                     try {
                         swaync_daemon.toggle_dnd ();

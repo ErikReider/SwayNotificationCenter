@@ -289,12 +289,35 @@ namespace SwayNotificationCenter.Widgets {
             list_box.set_activate_on_single_click (false);
         }
 
+        /** Vim-style keys, and the default shortcut keys they map to */
+        private const string[] VIM_KEYS = { "j", "k", "g", "G", "l", "o", "h", "x", "X" };
+        private const string[] VIM_ACTION_KEYS = {
+            "Down", "Up", "Home", "End", "Return", "Return", "swaync-vim-collapse", "Delete", "C"
+        };
+
+        /**
+         * Maps vim-style keys to the key names handled by the
+         * default keyboard shortcuts.
+         */
+        private static string ?vim_key_to_action_key (string ?key_name) {
+            for (int i = 0; i < VIM_KEYS.length; i++) {
+                if (key_name == VIM_KEYS[i]) {
+                    return VIM_ACTION_KEYS[i];
+                }
+            }
+            return key_name;
+        }
+
         public bool key_press_event_cb (uint keyval, uint keycode, Gdk.ModifierType state) {
             if (!(list_box.get_focus_child () is NotificationGroup)) {
                 navigate_to_first_notification ();
             }
             unowned NotificationGroup group = (NotificationGroup) list_box.get_focus_child ();
-            switch (Gdk.keyval_name (keyval)) {
+            string ?key_name = Gdk.keyval_name (keyval);
+            if (ConfigModel.instance.keyboard_shortcuts_vim) {
+                key_name = vim_key_to_action_key (key_name);
+            }
+            switch (key_name) {
                 case "Return" :
                     if (group != null) {
                         var noti = group.get_latest_notification ();
@@ -338,6 +361,12 @@ namespace SwayNotificationCenter.Widgets {
                     break;
                 case "End":
                     navigate_to_last_notification ();
+                    break;
+                case "swaync-vim-collapse":
+                    if (group != null) {
+                        group.set_expanded (false);
+                        group.on_expand_change (false);
+                    }
                     break;
                 default:
                     // Pressing 1-9 to activate a notification action

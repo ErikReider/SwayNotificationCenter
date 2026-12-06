@@ -178,6 +178,11 @@
       "description": "If control center should use keyboard shortcuts",
       "default": true
     },
+    "keyboard-shortcuts-vim": {
+      "type": "boolean",
+      "description": "Adds vim-style keyboard shortcuts to the control center (j/k, g/G, l/o, h, x, X, q). Requires keyboard-shortcuts to be enabled",
+      "default": false
+    },
     "notification-grouping": {
       "type": "boolean",
       "description": "If notifications should be grouped by app name",

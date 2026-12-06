@@ -604,6 +604,12 @@ namespace SwayNotificationCenter {
         public bool keyboard_shortcuts { get; set; default = true; }
 
         /**
+         * Adds vim-style keyboard shortcuts to the control center
+         * (requires keyboard-shortcuts to be enabled)
+         */
+        public bool keyboard_shortcuts_vim { get; set; default = false; }
+
+        /**
          * If notifications should be grouped by app name
          */
         public bool notification_grouping { get; set; default = true; }

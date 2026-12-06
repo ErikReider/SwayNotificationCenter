@@ -295,6 +295,16 @@ To reload css after changes
 - Left click button / actions: Activate notification action
 - Middle/Right click notification: Close notification
 
+Vim-style shortcuts (enable with `"keyboard-shortcuts-vim": true`):
+
+- j/k: Navigate down/up
+- g/G: Navigate to the latest/oldest notification
+- l/o: Execute default action (or expand/collapse group)
+- h: Collapse notification group
+- x: Close notification
+- X: Close all notifications
+- q: Close notification panel
+
 ## Configuring
 
 The main config file is located in `/etc/xdg/swaync/config.json`. Copy it over

@@ -55,6 +55,24 @@ swaync - A simple notification daemon with a GTK gui for notifications and the c
 
 *Middle/Right click notification*: Close notification
 
+# Vim-style Keyboard Shortcuts
+
+Enabled with *keyboard-shortcuts-vim* in the config (see *swaync*(5)).
+
+*j/k*: Navigate down/up
+
+*g/G*: Navigate to the latest/oldest notification
+
+*l/o*: Execute default action (or expand/collapse group)
+
+*h*: Collapse notification group
+
+*x*: Close notification
+
+*X*: Close all notifications
+
+*q*: Close notification panel
+
 # CONFIGURATION
 
 The main config file is located in */etc/xdg/swaync/config.json*. Copy it over

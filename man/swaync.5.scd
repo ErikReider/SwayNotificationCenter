@@ -140,6 +140,12 @@ config file to be able to detect config errors
 	default: true ++
 	description: If control center should use keyboard shortcuts
 
+*keyboard-shortcuts-vim* ++
+	type: bool ++
+	default: false ++
+	description: Adds vim-style keyboard shortcuts to the control center. ++
+	Requires *keyboard-shortcuts* to be enabled. See *swaync*(1) for the keys.
+
 *notification-grouping* ++
 	type: bool ++
 	default: true ++

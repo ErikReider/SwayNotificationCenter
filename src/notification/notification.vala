@@ -561,8 +561,12 @@ namespace SwayNotificationCenter {
             if (param.actions.length > 0 || code != null) {
                 alt_actions_box.set_visible (true);
 
+                // Count the "Copy code" button too, so it shares the row with the actions
+                int max_children_per_line = 0;
+
                 // Add "Copy code" Action if available and copy it to clipboard when clicked
                 if (code != null && code.length > 0) {
+                    max_children_per_line++;
                     Gtk.FlowBoxChild flowbox_child = new Gtk.FlowBoxChild ();
                     flowbox_child.add_css_class ("notification-action");
                     alt_actions_box.append (flowbox_child);
@@ -579,7 +583,6 @@ namespace SwayNotificationCenter {
                     flowbox_child.set_child (action_button);
                 }
 
-                int max_children_per_line = 0;
                 // Add notification specified actions
                 foreach (var action in param.actions.data) {
                     max_children_per_line++;

@@ -62,7 +62,6 @@ namespace SwayNotificationCenter.Widgets {
                         critical ("Error: %s\n", e.message);
                     }
                 });
-                clear_all_button.set_can_focus (false);
                 clear_all_button.valign = Gtk.Align.CENTER;
                 clear_all_button.show ();
                 append (clear_all_button);

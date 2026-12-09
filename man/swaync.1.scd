@@ -33,23 +33,29 @@ swaync - A simple notification daemon with a GTK gui for notifications and the c
 
 # Control Center Keyboard Shortcuts
 
-*Up/Down*: Navigate notifications
+*Tab/Shift+Tab*: Cycle focus between Control Center widgets, expanded group controls, and the active notification's actions/inline reply
 
-*Home*: Navigate to the latest notification
+*Up/Down*: Navigate notification groups, or individual notifications and header controls inside an expanded group
 
-*End*: Navigate to the oldest notification
+*Left/Right*: Collapse/expand notification groups, or switch between an expanded group's Collapse and Close All buttons
 
-*Escape/Caps_Lock*: Close notification panel
+*Home*: Navigate to the latest notification (or first notification in an expanded group)
 
-*Return*: Execute default action or close notification if none
+*End*: Navigate to the oldest notification (or last notification in an expanded group)
 
-*Delete/BackSpace*: Close notification
+*Escape*: Unfocus inline reply, collapse an expanded group, or close the notification panel
+
+*Caps_Lock*: Close notification panel
+
+*Return*: Expand a collapsed group, execute the focused notification's default action (or close if none), or activate a focused button/switch
+
+*Delete/BackSpace*: Close the focused notification or collapsed group (*Shift+Delete/BackSpace* closes the entire expanded group)
 
 *Shift+C*: Close all notifications
 
 *Shift+D*: Toggle Do Not Disturb
 
-*Buttons 1-9*: Execute alternative actions
+*Buttons 1-9*: Execute alternative actions on the focused notification
 
 *Left click button / actions*: Activate notification action
 

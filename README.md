@@ -283,15 +283,18 @@ To reload css after changes
 
 ## Control Center Shortcuts
 
-- Up/Down: Navigate notifications
-- Home: Navigate to the latest notification
-- End: Navigate to the oldest notification
-- Escape/Caps_Lock: Close notification panel
-- Return: Execute default action or close notification if none
-- Delete/BackSpace: Close notification
+- Tab/Shift+Tab: Cycle focus between Control Center widgets, expanded group controls, and the active notification's actions/inline reply
+- Up/Down: Navigate notification groups, or individual notifications and header controls inside an expanded group
+- Left/Right: Collapse/expand notification groups, or switch between an expanded group's Collapse and Close All buttons
+- Home: Navigate to the latest notification (or first notification in an expanded group)
+- End: Navigate to the oldest notification (or last notification in an expanded group)
+- Escape: Unfocus inline reply, collapse an expanded group, or close the notification panel
+- Caps_Lock: Close notification panel
+- Return: Expand a collapsed group, execute the focused notification's default action (or close if none), or activate a focused button/switch
+- Delete/BackSpace: Close the focused notification or collapsed group (Shift+Delete/BackSpace closes the entire expanded group)
 - Shift+C: Close all notifications
 - Shift+D: Toggle Do Not Disturb
-- Buttons 1-9: Execute alternative actions
+- Buttons 1-9: Execute alternative actions on the focused notification
 - Left click button / actions: Activate notification action
 - Middle/Right click notification: Close notification
 

@@ -38,17 +38,21 @@ namespace SwayNotificationCenter.Widgets {
 
             // add action to container
             foreach (var act in actions) {
+                Gtk.FlowBoxChild child = new Gtk.FlowBoxChild ();
+                child.set_focusable (false);
                 switch (act.type) {
                     case ButtonType.TOGGLE :
                         ToggleButton tb = new ToggleButton (act.label, act.command,
                                                             act.update_command, act.active);
-                        container.insert (tb, -1);
+                        child.set_child (tb);
+                        container.insert (child, -1);
                         toggle_buttons.append (tb);
                         break;
                     default:
                         Gtk.Button b = new Gtk.Button.with_label (act.label);
                         b.clicked.connect (() => execute_command.begin (act.command));
-                        container.insert (b, -1);
+                        child.set_child (b);
+                        container.insert (child, -1);
                         break;
                 }
             }

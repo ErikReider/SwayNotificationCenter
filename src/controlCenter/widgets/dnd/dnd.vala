@@ -41,7 +41,6 @@ namespace SwayNotificationCenter.Widgets {
                 dnd_button.notify["active"].connect (switch_active_changed_cb);
             });
 
-            dnd_button.set_can_focus (false);
             dnd_button.valign = Gtk.Align.CENTER;
             // Backwards compatible towards older CSS stylesheets
             dnd_button.add_css_class ("control-center-dnd");

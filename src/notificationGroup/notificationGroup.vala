@@ -20,8 +20,16 @@ namespace SwayNotificationCenter {
 
         public bool dismissed { get; private set; default = false; }
         public bool dismissed_by_swipe { get; private set; default = false; }
+        public bool is_expanded {
+            get {
+                return group.is_expanded;
+            }
+        }
 
         private NotificationCloseButton close_button;
+        private Gtk.Button collapse_button;
+        private Gtk.Button close_all_button;
+        private unowned Gtk.Viewport viewport;
         private DismissibleWidget dismissible;
         private ExpandableGroup group;
         private Gtk.Revealer revealer = new Gtk.Revealer ();
@@ -45,6 +53,7 @@ namespace SwayNotificationCenter {
         public NotificationGroup (string name_id, string display_name,
                                   Gtk.Viewport viewport) {
             this.name_id = name_id;
+            this.viewport = viewport;
             add_css_class ("notification-group");
 
             // Remove Animation
@@ -84,8 +93,9 @@ namespace SwayNotificationCenter {
             end_box.add_css_class ("notification-group-buttons");
 
             // Collapse button
-            Gtk.Button collapse_button = new Gtk.Button.from_icon_name (
+            collapse_button = new Gtk.Button.from_icon_name (
                 "swaync-collapse-symbolic");
+            collapse_button.set_focusable (false);
             collapse_button.add_css_class ("circular");
             collapse_button.add_css_class ("notification-group-collapse-button");
             collapse_button.set_halign (Gtk.Align.END);
@@ -97,8 +107,9 @@ namespace SwayNotificationCenter {
             end_box.append (collapse_button);
 
             // Close all button
-            Gtk.Button close_all_button = new Gtk.Button.from_icon_name (
+            close_all_button = new Gtk.Button.from_icon_name (
                 "swaync-close-symbolic");
+            close_all_button.set_focusable (false);
             close_all_button.add_css_class ("circular");
             close_all_button.add_css_class ("notification-group-close-all-button");
             close_all_button.set_halign (Gtk.Align.END);
@@ -265,6 +276,18 @@ namespace SwayNotificationCenter {
             group.set_sensitive (!dismissed &&
                                  (state < NotificationGroupState.MANY || group.is_expanded));
 
+            bool children_focusable = !dismissed
+                && state == NotificationGroupState.MANY
+                && group.is_expanded;
+            collapse_button.set_focusable (children_focusable);
+            close_all_button.set_focusable (children_focusable);
+            group.foreach_widget ((widget) => {
+                unowned Notification ?noti = widget as Notification;
+                if (noti != null) {
+                    noti.set_focusable (children_focusable && !noti.dismissed);
+                }
+            });
+
             // Set CSS classes
             const string STYLE_CLASS_URGENT = "critical";
             const string STYLE_CLASS_COLLAPSED = "collapsed";
@@ -308,9 +331,20 @@ namespace SwayNotificationCenter {
             if (dismissed) {
                 state = false;
             }
+            var root = get_root ();
+            Gtk.Widget focus = null;
+            if (root != null) {
+                focus = root.get_focus ();
+            }
+            bool had_focus = focus != null && (focus == this || focus.is_ancestor (this));
+
             group.set_expanded (state);
             revealer.set_reveal_child (state);
             dismissible.set_can_dismiss (!state);
+
+            if (!state && had_focus && !dismissed) {
+                grab_focus ();
+            }
         }
 
         public bool toggle_expanded () {
@@ -422,6 +456,96 @@ namespace SwayNotificationCenter {
                 unowned Notification ?notification = (Notification ?) widget;
                 return notification != null && !notification.dismissed;
             });
+        }
+
+        /** Gets the oldest, non-dismissed notification */
+        public unowned Notification ?get_oldest_notification () {
+            return (Notification ?) group.get_last_widget ((widget) => {
+                unowned Notification ?notification = (Notification ?) widget;
+                return notification != null && !notification.dismissed;
+            });
+        }
+
+        /** Gets the currently/last focused non-dismissed notification in this group */
+        public unowned Notification ?get_focused_notification () {
+            unowned Notification ?noti = group.get_focus_child () as Notification;
+            if (noti != null && !noti.dismissed) {
+                return noti;
+            }
+            return null;
+        }
+
+        /** Gets the next or previous non-dismissed notification relative to current */
+        public unowned Notification ?get_adjacent_notification (Notification current, bool next) {
+            return (Notification ?) group.get_relative_widget (
+                current, next ? 1 : -1, (widget) => {
+                unowned Notification ?notification = (Notification ?) widget;
+                return notification != null && !notification.dismissed;
+            });
+        }
+
+        public bool focus_notification (Notification ?noti) {
+            if (noti == null || noti.dismissed
+                || state != NotificationGroupState.MANY || !group.is_expanded) {
+                return false;
+            }
+            noti.set_focusable (true);
+            group.scroll_to_widget (noti);
+            return noti.grab_focus ();
+        }
+
+        public bool focus_first_notification () {
+            return focus_notification (get_latest_notification ());
+        }
+
+        public bool focus_last_notification () {
+            return focus_notification (get_oldest_notification ());
+        }
+
+        public bool is_header_button (Gtk.Widget ?widget) {
+            return widget != null && (widget == collapse_button || widget == close_all_button);
+        }
+
+        public bool is_collapse_button (Gtk.Widget ?widget) {
+            return widget == collapse_button;
+        }
+
+        public bool is_close_all_button (Gtk.Widget ?widget) {
+            return widget == close_all_button;
+        }
+
+        public bool focus_collapse_button () {
+            if (dismissed || state != NotificationGroupState.MANY || !group.is_expanded) {
+                return false;
+            }
+            collapse_button.set_focusable (true);
+            viewport.scroll_to (collapse_button, null);
+            return collapse_button.grab_focus ();
+        }
+
+        public bool focus_close_all_button () {
+            if (dismissed || state != NotificationGroupState.MANY || !group.is_expanded) {
+                return false;
+            }
+            close_all_button.set_focusable (true);
+            viewport.scroll_to (close_all_button, null);
+            return close_all_button.grab_focus ();
+        }
+
+        public void collect_header_controls (ref List<unowned Gtk.Widget> stops) {
+            if (dismissed || state != NotificationGroupState.MANY || !group.is_expanded) {
+                return;
+            }
+            if (collapse_button.get_visible ()
+                && collapse_button.is_sensitive ()
+                && collapse_button.get_focusable ()) {
+                stops.append (collapse_button);
+            }
+            if (close_all_button.get_visible ()
+                && close_all_button.is_sensitive ()
+                && close_all_button.get_focusable ()) {
+                stops.append (close_all_button);
+            }
         }
 
         public int64 get_time () {

@@ -564,6 +564,7 @@ namespace SwayNotificationCenter {
                 // Add "Copy code" Action if available and copy it to clipboard when clicked
                 if (code != null && code.length > 0) {
                     Gtk.FlowBoxChild flowbox_child = new Gtk.FlowBoxChild ();
+                    flowbox_child.set_focusable (false);
                     flowbox_child.add_css_class ("notification-action");
                     alt_actions_box.append (flowbox_child);
 
@@ -575,7 +576,6 @@ namespace SwayNotificationCenter {
                         // Dismiss notification
                         action_clicked (null);
                     });
-                    action_button.set_can_focus (false);
                     flowbox_child.set_child (action_button);
                 }
 
@@ -584,15 +584,48 @@ namespace SwayNotificationCenter {
                 foreach (var action in param.actions.data) {
                     max_children_per_line++;
                     Gtk.FlowBoxChild flowbox_child = new Gtk.FlowBoxChild ();
+                    flowbox_child.set_focusable (false);
                     flowbox_child.add_css_class ("notification-action");
                     alt_actions_box.append (flowbox_child);
 
                     Gtk.Button action_button = new Gtk.Button.with_label (action.text);
                     action_button.clicked.connect (() => action_clicked (action));
-                    action_button.set_can_focus (false);
                     flowbox_child.set_child (action_button);
                 }
                 alt_actions_box.set_max_children_per_line (max_children_per_line.clamp (1, 7));
+            }
+        }
+
+        public void collect_focusable_controls (ref List<unowned Gtk.Widget> stops) {
+            if (dismissed || !get_visible () || !is_sensitive ()) {
+                return;
+            }
+            if (inline_reply_box.get_visible ()) {
+                if (inline_reply_entry.get_visible ()
+                    && inline_reply_entry.is_sensitive ()
+                    && inline_reply_entry.get_focusable ()) {
+                    stops.append (inline_reply_entry);
+                }
+                if (inline_reply_button.get_visible ()
+                    && inline_reply_button.is_sensitive ()
+                    && inline_reply_button.get_focusable ()) {
+                    stops.append (inline_reply_button);
+                }
+            }
+            if (alt_actions_box.get_visible ()) {
+                for (var child = alt_actions_box.get_first_child ();
+                     child != null;
+                     child = child.get_next_sibling ()) {
+                    var fb_child = child as Gtk.FlowBoxChild;
+                    if (fb_child == null || !fb_child.get_visible ()) {
+                        continue;
+                    }
+                    var btn = fb_child.get_child ();
+                    if (btn != null && btn.get_visible ()
+                        && btn.is_sensitive () && btn.get_focusable ()) {
+                        stops.append (btn);
+                    }
+                }
             }
         }
 

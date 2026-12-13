@@ -21,6 +21,7 @@ namespace SwayNotificationCenter {
                 has_frame = false,
                 halign = Gtk.Align.CENTER,
                 valign = Gtk.Align.CENTER,
+                focusable = false,
             };
             button.add_css_class ("close-button");
             button.add_css_class ("circular");

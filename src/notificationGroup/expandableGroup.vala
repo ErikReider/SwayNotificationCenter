@@ -30,6 +30,7 @@ namespace SwayNotificationCenter {
             viewport.vadjustment.value_changed.connect (() => queue_allocate ());
 
             base.set_can_focus (true);
+            base.set_focusable (false);
 
             animation_target = new AnimationValueTarget (1.0f, animation_value_cb);
             animation = new Adw.TimedAnimation (this, 1.0, 0.0,
@@ -125,6 +126,100 @@ namespace SwayNotificationCenter {
                 }
             }
             return null;
+        }
+
+        public unowned Gtk.Widget ?get_last_widget (WidgetFilterDelegate ? filter = null) {
+            for (unowned List<Gtk.Widget> ?link = widgets.last ();
+                 link != null;
+                 link = link.prev) {
+                if (link.data != null && (filter == null || filter (link.data))) {
+                    return link.data;
+                }
+            }
+            return null;
+        }
+
+        public unowned Gtk.Widget ?get_relative_widget (Gtk.Widget current,
+                                                        int delta,
+                                                        WidgetFilterDelegate ? filter = null) {
+            if (delta == 0) {
+                return current;
+            }
+            unowned List<Gtk.Widget> ?link = widgets.find (current);
+            if (link == null) {
+                return null;
+            }
+            link = delta > 0 ? link.next : link.prev;
+            while (link != null) {
+                if (link.data != null && (filter == null || filter (link.data))) {
+                    return link.data;
+                }
+                link = delta > 0 ? link.next : link.prev;
+            }
+            return null;
+        }
+
+        public void foreach_widget (Func<unowned Gtk.Widget> func) {
+            foreach (unowned Gtk.Widget child in widgets) {
+                func (child);
+            }
+        }
+
+        public void scroll_to_widget (Gtk.Widget target) {
+            int width = get_width ();
+            if (width <= 0) {
+                viewport.scroll_to (target, null);
+                return;
+            }
+
+            int y = 0;
+            int target_y = -1;
+            int target_height = 0;
+            foreach (unowned Gtk.Widget child in widgets) {
+                if (!child.should_layout ()) {
+                    continue;
+                }
+                int min_h = 0;
+                int nat_h = 0;
+                child.measure (Gtk.Orientation.VERTICAL, width,
+                               out min_h, out nat_h, null, null);
+                if (child == target) {
+                    target_y = y;
+                    target_height = nat_h;
+                    break;
+                }
+                y += nat_h;
+            }
+            if (target_y < 0) {
+                return;
+            }
+
+            unowned Gtk.Widget ?content = viewport.get_child ();
+            if (content == null) {
+                return;
+            }
+            Graphene.Point content_pt;
+            if (!this.compute_point (content,
+                                     Graphene.Point ().init (0, target_y),
+                                     out content_pt)) {
+                viewport.scroll_to (target, null);
+                return;
+            }
+
+            Gtk.Adjustment vadj = viewport.get_vadjustment ();
+            double current = vadj.get_value ();
+            double page = vadj.get_page_size ();
+            double lower = vadj.get_lower ();
+            double upper = vadj.get_upper ();
+            double max_val = double.max (lower, upper - page);
+
+            double top = content_pt.y;
+            double bottom = content_pt.y + target_height;
+            if (top < current) {
+                vadj.set_value (top.clamp (lower, max_val));
+            } else if (bottom > current + page) {
+                vadj.set_value ((bottom - page).clamp (lower, max_val));
+            }
         }
 
         public inline bool is_empty () {

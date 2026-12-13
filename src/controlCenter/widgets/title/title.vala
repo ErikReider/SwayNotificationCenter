@@ -53,7 +53,6 @@ namespace SwayNotificationCenter.Widgets {
                 swaync_daemon.subscribe_v2.connect ((count) => {
                     clear_all_button.set_sensitive (count > 0);
                 });
-                clear_all_button.set_can_focus (false);
                 clear_all_button.valign = Gtk.Align.CENTER;
                 // Backwards compatible towards older CSS stylesheets
                 clear_all_button.add_css_class ("control-center-clear-all");

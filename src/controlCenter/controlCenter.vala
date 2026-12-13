@@ -135,38 +135,229 @@ namespace SwayNotificationCenter {
         }
 
         private void key_released_event_cb (uint keyval, uint keycode, Gdk.ModifierType state) {
-            if (this.get_focus () is Gtk.Entry) {
-                switch (Gdk.keyval_name (keyval)) {
-                    case "Escape" :
+            var focus = this.get_focus ();
+            if (focus is Gtk.Editable) {
+                if (keyval == Gdk.Key.Escape) {
+                    if (!notifications_widget.focus_owning_item (focus)) {
                         this.set_focus (null);
-                        return;
+                    }
+                    this.set_focus_visible (true);
                 }
                 return;
             }
-            switch (Gdk.keyval_name (keyval)) {
-                case "Escape" :
-                case "Caps_Lock":
+            switch (keyval) {
+                case Gdk.Key.Escape :
+                    if (notifications_widget.expanded_group != null
+                        && focus != null
+                        && is_widget_or_descendant (focus, notifications_widget.expanded_group)) {
+                        notifications_widget.collapse_expanded_group ();
+                        this.set_focus_visible (true);
+                        return;
+                    }
+                    this.set_visibility (false);
+                    return;
+                case Gdk.Key.Caps_Lock :
                     this.set_visibility (false);
                     return;
             }
         }
 
         private bool key_press_event_cb (uint keyval, uint keycode, Gdk.ModifierType state) {
-            if (get_focus () is Gtk.Editable) {
+            Gdk.ModifierType non_shift_mods = state & (
+                Gdk.ModifierType.CONTROL_MASK
+                | Gdk.ModifierType.ALT_MASK
+                | Gdk.ModifierType.SUPER_MASK);
+
+            if (non_shift_mods == 0
+                && (keyval == Gdk.Key.Tab
+                    || keyval == Gdk.Key.ISO_Left_Tab
+                    || keyval == Gdk.Key.KP_Tab)) {
+                bool backward = (keyval == Gdk.Key.ISO_Left_Tab)
+                    || ((state & Gdk.ModifierType.SHIFT_MASK) != 0);
+                return move_tab_focus (backward);
+            }
+
+            var focus = this.get_focus ();
+            if (focus is Gtk.Editable) {
                 return false;
             }
-            switch (Gdk.keyval_name (keyval)) {
-                case "D":
-                    try {
-                        swaync_daemon.toggle_dnd ();
-                    } catch (Error e) {
-                        critical ("Error: %s\n", e.message);
-                    }
-                    break;
-                default:
-                    return notifications_widget.key_press_event_cb (keyval, keycode, state);
+
+            if (keyval == Gdk.Key.Escape || keyval == Gdk.Key.Caps_Lock) {
+                return true;
             }
-            // Override the builtin list navigation
+
+            if (non_shift_mods == 0) {
+                switch (keyval) {
+                    case Gdk.Key.D:
+                        try {
+                            swaync_daemon.toggle_dnd ();
+                        } catch (Error e) {
+                            critical ("Error: %s\n", e.message);
+                        }
+                        return true;
+                    case Gdk.Key.C:
+                        notifications_widget.request_dismiss_all_notifications ();
+                        return true;
+                }
+            }
+
+            if (focus == null || is_widget_or_descendant (focus, notifications_widget)) {
+                bool handled = notifications_widget.key_press_event_cb (keyval, keycode, state);
+                if (handled) {
+                    this.set_focus_visible (true);
+                }
+                return handled;
+            }
+
+            return false;
+        }
+
+        private bool is_widget_or_descendant (Gtk.Widget widget, Gtk.Widget ancestor) {
+            return widget == ancestor || widget.is_ancestor (ancestor);
+        }
+
+        private void collect_widget_tab_stops (Gtk.Widget widget,
+                                               ref List<unowned Gtk.Widget> stops) {
+            if (!widget.get_visible () || !widget.is_sensitive () || !widget.get_can_focus ()) {
+                return;
+            }
+
+            if (widget is Widgets.Notifications) {
+                var exp = notifications_widget.expanded_group;
+                if (exp != null && exp.is_expanded && !exp.dismissed) {
+                    exp.collect_header_controls (ref stops);
+                }
+                var target = notifications_widget.get_active_focus_target ();
+                if (target != null) {
+                    stops.append (target);
+                    var noti = target as Notification;
+                    if (noti == null && target is NotificationGroup) {
+                        var group = (NotificationGroup) target;
+                        if (group.state == NotificationGroupState.SINGLE) {
+                            noti = group.get_latest_notification ();
+                        }
+                    }
+                    if (noti != null && !noti.dismissed) {
+                        noti.collect_focusable_controls (ref stops);
+                    }
+                }
+                return;
+            }
+
+            if (widget is Gtk.Revealer) {
+                var revealer = (Gtk.Revealer) widget;
+                if (!revealer.get_reveal_child ()) {
+                    return;
+                }
+                var child = revealer.get_child ();
+                if (child != null) {
+                    collect_widget_tab_stops (child, ref stops);
+                }
+                return;
+            }
+
+            if (widget is Gtk.Stack) {
+                var visible_child = ((Gtk.Stack) widget).get_visible_child ();
+                if (visible_child != null) {
+                    collect_widget_tab_stops (visible_child, ref stops);
+                }
+                return;
+            }
+
+            if (widget is Adw.Carousel) {
+                var carousel = (Adw.Carousel) widget;
+                if (carousel.n_pages > 0) {
+                    uint page_idx = ((uint) Math.round (carousel.position))
+                         .clamp (0, carousel.n_pages - 1);
+                    var page = carousel.get_nth_page (page_idx);
+                    if (page != null) {
+                        collect_widget_tab_stops (page, ref stops);
+                    }
+                }
+                return;
+            }
+
+            if (widget is Gtk.Button
+                || widget is Gtk.Switch
+                || widget is Gtk.Scale
+                || widget is Gtk.Editable
+                || widget is Gtk.Calendar) {
+                if (widget.get_focusable ()) {
+                    stops.append (widget);
+                }
+                return;
+            }
+
+            for (var child = widget.get_first_child ();
+                 child != null;
+                 child = child.get_next_sibling ()) {
+                collect_widget_tab_stops (child, ref stops);
+            }
+        }
+
+        private List<unowned Gtk.Widget> collect_tab_stops () {
+            List<unowned Gtk.Widget> stops = new List<unowned Gtk.Widget> ();
+            for (var child = box.get_first_child ();
+                 child != null;
+                 child = child.get_next_sibling ()) {
+                collect_widget_tab_stops (child, ref stops);
+            }
+            return stops;
+        }
+
+        private void focus_tab_stop (Gtk.Widget target) {
+            if (is_widget_or_descendant (target, notifications_widget)) {
+                notifications_widget.focus_target (target);
+            } else {
+                target.grab_focus ();
+            }
+            var cc_viewport = window.get_child () as Gtk.Viewport;
+            if (cc_viewport != null && target.is_ancestor (cc_viewport)) {
+                cc_viewport.scroll_to (target, null);
+            }
+        }
+
+        private bool move_tab_focus (bool backward) {
+            List<unowned Gtk.Widget> stops = collect_tab_stops ();
+            uint len = stops.length ();
+            if (len == 0) {
+                return false;
+            }
+
+            var current = this.get_focus ();
+            int current_idx = -1;
+            int idx = 0;
+            foreach (unowned Gtk.Widget stop in stops) {
+                if (current == stop) {
+                    current_idx = idx;
+                    break;
+                }
+                idx++;
+            }
+            if (current_idx < 0 && current != null) {
+                idx = 0;
+                foreach (unowned Gtk.Widget stop in stops) {
+                    if (is_widget_or_descendant (current, stop)) {
+                        current_idx = idx;
+                        break;
+                    }
+                    idx++;
+                }
+            }
+
+            int next_idx;
+            if (current_idx < 0) {
+                next_idx = backward ? (int) len - 1 : 0;
+            } else {
+                next_idx = (current_idx + (backward ? -1 : 1) + (int) len) % (int) len;
+            }
+
+            var target = stops.nth_data ((uint) next_idx);
+            if (target == null) {
+                return false;
+            }
+            focus_tab_stop (target);
+            this.set_focus_visible (true);
             return true;
         }
 
@@ -389,6 +580,13 @@ namespace SwayNotificationCenter {
             }
 
             if (this.visible) {
+                if (this.get_focus () == null) {
+                    List<unowned Gtk.Widget> stops = collect_tab_stops ();
+                    var first = stops.nth_data (0);
+                    if (first != null) {
+                        focus_tab_stop (first);
+                    }
+                }
                 add_css_class ("open");
             } else {
                 remove_css_class ("open");

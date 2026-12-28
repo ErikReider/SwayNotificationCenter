@@ -7,6 +7,7 @@ namespace SwayNotificationCenter.Widgets {
         }
 
         Gtk.Calendar calendar;
+        Gtk.Button toggle_button;
         Gtk.Label date_label;
         Gtk.Label day_label;
 
@@ -80,9 +81,34 @@ namespace SwayNotificationCenter.Widgets {
                 }
             }
 
-            container.append (day_label);
-            container.append (date_label);
-            container.append (calendar);
+            var header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+            header.add_css_class ("calendar-header");
+            day_label.set_valign (Gtk.Align.BASELINE_CENTER);
+            date_label.set_valign (Gtk.Align.BASELINE_CENTER);
+
+            var toggle = new Gtk.Button.from_icon_name ("pan-down-symbolic");
+            toggle.add_css_class ("calendar-toggle");
+            toggle.set_hexpand (true);
+            toggle.set_halign (Gtk.Align.END);
+            toggle.set_valign (Gtk.Align.CENTER);
+
+            var revealer = new Gtk.Revealer ();
+            revealer.set_transition_type (Gtk.RevealerTransitionType.SLIDE_DOWN);
+            revealer.set_child (calendar);
+            revealer.set_reveal_child (false);
+
+            toggle.clicked.connect (() => {
+                bool open = !revealer.get_reveal_child ();
+                revealer.set_reveal_child (open);
+                toggle.set_icon_name (open ? "pan-up-symbolic" : "pan-down-symbolic");
+            });
+            toggle_button = toggle;
+
+            header.append (day_label);
+            header.append (date_label);
+            header.append (toggle);
+            container.append (header);
+            container.append (revealer);
             append (container);
 
             calendar.day_selected.connect (update_labels);
@@ -91,6 +117,10 @@ namespace SwayNotificationCenter.Widgets {
             calendar.next_year.connect (update_labels);
             calendar.prev_year.connect (update_labels);
             reset_to_today ();
+        }
+
+        public void toggle_grid () {
+            toggle_button.clicked ();
         }
 
         void update_marks (DateTime selected) {

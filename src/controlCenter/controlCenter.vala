@@ -156,6 +156,14 @@ namespace SwayNotificationCenter {
                 return false;
             }
             switch (Gdk.keyval_name (keyval)) {
+                case "K":
+                    foreach (var widget in widgets) {
+                        if (widget is Widgets.Calendar) {
+                            ((Widgets.Calendar) widget).toggle_grid ();
+                            break;
+                        }
+                    }
+                    break;
                 case "D":
                     try {
                         swaync_daemon.toggle_dnd ();

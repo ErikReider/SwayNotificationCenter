@@ -183,7 +183,8 @@ namespace SwayNotificationCenter {
             for (uint i = 0; i < added; i++) {
                 Gdk.Monitor monitor = (Gdk.Monitor) monitors.get_item (position + i);
                 BlankWindow win = new BlankWindow (monitor);
-                win.set_visible (visible);
+                win.set_visible (visible
+                                 && ConfigModel.instance.layer_shell_cover_other_outputs);
                 blank_windows.insert_val (position + i, win);
             }
 
@@ -199,7 +200,9 @@ namespace SwayNotificationCenter {
         }
 
         public void show_blank_windows (Gdk.Monitor ?ref_monitor) {
-            if (!use_layer_shell || !ConfigModel.instance.layer_shell_cover_screen) {
+            if (!use_layer_shell
+                || !ConfigModel.instance.layer_shell_cover_screen
+                || !ConfigModel.instance.layer_shell_cover_other_outputs) {
                 return;
             }
             foreach (unowned BlankWindow win in blank_windows.data) {

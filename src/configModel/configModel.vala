@@ -544,6 +544,12 @@ namespace SwayNotificationCenter {
          */
         public bool layer_shell_cover_screen { get; set; default = true; }
 
+        /**
+         * Whether or not the outputs without the control center should also be
+         * covered, so that a click on them closes the control center.
+         */
+        public bool layer_shell_cover_other_outputs { get; set; default = true; }
+
         /** The CSS loading priority */
         public CssPriority cssPriority { // vala-lint=naming-convention
             get; set; default = CssPriority.USER;

@@ -35,6 +35,11 @@
       "description": "Whether or not the windows should cover the whole screen when layer-shell is used. May exceed the height of the monitor if the value is too large. Fixes animations in compositors like Hyprland.",
       "default": true
     },
+    "layer-shell-cover-other-outputs": {
+      "type": "boolean",
+      "description": "Whether or not the outputs without the control center should also be covered while it is open, so that a click on them closes it. Set to false to keep those outputs clickable. Only used when 'layer-shell-cover-screen' is set to true.",
+      "default": true
+    },
     "cssPriority": {
       "type": "string",
       "description": "Which GTK priority to use when loading the default and user CSS files. Pick \"user\" to override XDG_CONFIG_HOME/gtk-4.0/gtk.css",

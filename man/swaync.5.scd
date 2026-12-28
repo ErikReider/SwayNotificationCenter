@@ -40,6 +40,14 @@ config file to be able to detect config errors
 	description: Wether or not the windows should be opened as layer-shell ++
 		surfaces. Note: Requires swaync restart to apply
 
+*layer-shell-cover-other-outputs* ++
+	type: bool ++
+	default: true ++
+	description: Whether or not the outputs without the control center should ++
+		also be covered while it is open, so that a click on them closes it. ++
+		Set to *false* to keep those outputs clickable. ++
+		Only used when 'layer-shell-cover-screen' is set to true.
+
 *cssPriority* ++
 	type: string ++
 	default: application ++

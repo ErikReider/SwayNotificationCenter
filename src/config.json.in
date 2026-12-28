@@ -7,6 +7,7 @@
   "control-center-layer": "top",
   "layer-shell": true,
   "layer-shell-cover-screen": true,
+  "layer-shell-cover-other-outputs": true,
   "cssPriority": "user",
   "control-center-margin-top": 0,
   "control-center-margin-bottom": 0,

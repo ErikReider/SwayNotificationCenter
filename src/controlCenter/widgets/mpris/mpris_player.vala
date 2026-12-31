@@ -237,7 +237,7 @@ namespace SwayNotificationCenter.Widgets.Mpris {
                 }
             }
 
-            string result = "";
+            string result = artist ?? "";
             if (album != null) {
                 if (artist != null && artist.length > 0) {
                     result = string.joinv (" - ", { artist, album });

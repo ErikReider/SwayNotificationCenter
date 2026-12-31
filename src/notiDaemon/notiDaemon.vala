@@ -4,7 +4,8 @@ namespace SwayNotificationCenter {
 
     [DBus (name = "org.freedesktop.Notifications")]
     public class NotiDaemon : Object {
-        private uint32 noti_id = 0;
+        // Start at a random ID. Clients can still hold IDs from before a restart
+        private uint32 noti_id = Random.int_range (0, int32.MAX / 2);
         private HashTable<string, uint32> synchronous_ids =
             new HashTable<string, uint32> (str_hash, str_equal);
         private Gee.HashSet<uint32> notification_ids = new Gee.HashSet<uint32> ();

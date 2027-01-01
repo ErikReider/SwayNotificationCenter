@@ -241,8 +241,8 @@ public class AnimatedListItem : Gtk.Widget {
     }
 
     public async bool removed (bool transition) {
-        if (removed_cb != null) {
-            // Already running animation
+        if (removed_cb != null || destroying) {
+            // Already being removed
             return false;
         }
 
@@ -263,6 +263,13 @@ public class AnimatedListItem : Gtk.Widget {
             destroying = true;
             animation.play ();
             yield;
+
+            // The animation gets skipped when unmapped. Wait with the removal, otherwise
+            // the item would be freed while GTK is still iterating over its siblings
+            if (!get_mapped ()) {
+                Idle.add (removed.callback);
+                yield;
+            }
         } else {
             set_animation_value (0.0);
             removed_finised_cb ();

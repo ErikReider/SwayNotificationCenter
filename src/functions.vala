@@ -325,22 +325,42 @@ namespace SwayNotificationCenter {
                 // stdout:
                 string res = "";
                 IOChannel output = new IOChannel.unix_new (std_output);
-                output.add_watch (IOCondition.IN | IOCondition.HUP, (channel, condition) => {
-                    if (condition == IOCondition.HUP) {
+                output.set_close_on_unref (true);
+                try {
+                    output.set_flags (IOFlags.NONBLOCK);
+                } catch (IOChannelError e) {
+                    warning ("stdout: Failed to set NONBLOCK: %s", e.message);
+                }
+                IOCondition watch_cond = IOCondition.IN | IOCondition.HUP;
+                watch_cond |= IOCondition.ERR | IOCondition.NVAL;
+                uint watch_id = 0;
+                watch_id = output.add_watch (watch_cond, (channel, condition) => {
+                    if ((condition & (IOCondition.ERR | IOCondition.NVAL)) != 0) {
+                        watch_id = 0;
                         return false;
                     }
                     try {
-                        if (channel.read_line (out res, null, null) == IOStatus.NORMAL) {
+                        string line = "";
+                        IOStatus status = channel.read_line (out line, null, null);
+                        if (status == IOStatus.NORMAL) {
+                            res = line;
                             debug ("Exec output:\n%s", res);
-                        } else {
-                            res = "";
+                        } else if (status == IOStatus.EOF) {
+                            watch_id = 0;
+                            return false;
+                        }
+                        if ((condition & IOCondition.HUP) != 0) {
+                            watch_id = 0;
+                            return false;
                         }
                         return true;
                     } catch (IOChannelError e) {
                         warning ("stdout: IOChannelError: %s", e.message);
+                        watch_id = 0;
                         return false;
                     } catch (ConvertError e) {
                         warning ("stdout: ConvertError: %s", e.message);
+                        watch_id = 0;
                         return false;
                     }
                 });
@@ -348,8 +368,21 @@ namespace SwayNotificationCenter {
                 // Close the child when the spawned process is idling
                 int end_status = 0;
                 ChildWatch.add (child_pid, (pid, status) => {
+                    if (watch_id != 0) {
+                        Source.remove (watch_id);
+                        watch_id = 0;
+                    }
+                    try {
+                        string line = "";
+                        while (output.read_line (out line, null, null) == IOStatus.NORMAL) {
+                            res = line;
+                            debug ("Exec output:\n%s", res);
+                        }
+                        output.shutdown (false);
+                    } catch (Error e) {
+                        // Ignore errors during final drain/shutdown
+                    }
                     Process.close_pid (pid);
-                    GLib.FileUtils.close (std_output);
                     end_status = status;
                     execute_command.callback ();
                 });

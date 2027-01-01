@@ -1,6 +1,7 @@
 namespace SwayNotificationCenter.Widgets.Mpris {
     public class MprisSource : Object {
         public MprisMediaPlayer media_player { private set; get; }
+        public MprisProps media_props { private set; get; }
         private DbusPropChange props;
 
         public signal void properties_changed (string iface,
@@ -9,8 +10,11 @@ namespace SwayNotificationCenter.Widgets.Mpris {
 
         public const string INTERFACE_PATH = "/org/mpris/MediaPlayer2";
 
-        private MprisSource (MprisMediaPlayer _media_player, DbusPropChange _props) {
+        private MprisSource (MprisMediaPlayer _media_player,
+                             MprisProps _media_props,
+                             DbusPropChange _props) {
             this.media_player = _media_player;
+            this.media_props = _media_props;
             this.props = _props;
             this.props.properties_changed.connect (
                 (i, c, inv) => properties_changed (i, c, inv));
@@ -18,9 +22,18 @@ namespace SwayNotificationCenter.Widgets.Mpris {
 
         public static MprisSource ?get_player (string bus_name) {
             MprisMediaPlayer ?player;
+            MprisProps ?media_props;
             DbusPropChange ?props;
+            // `props` needs to be created last so that the cached properties of
+            // the other proxies are updated before `properties_changed` is emitted
             try {
                 player = Bus.get_proxy_sync (BusType.SESSION, bus_name, INTERFACE_PATH);
+            } catch (Error e) {
+                message (e.message);
+                return null;
+            }
+            try {
+                media_props = Bus.get_proxy_sync (BusType.SESSION, bus_name, INTERFACE_PATH);
             } catch (Error e) {
                 message (e.message);
                 return null;
@@ -31,24 +44,20 @@ namespace SwayNotificationCenter.Widgets.Mpris {
                 message (e.message);
                 return null;
             }
-            if (player == null || props == null) {
+            if (player == null || media_props == null || props == null) {
                 return null;
             }
-            return new MprisSource (player, props);
+            return new MprisSource (player, media_props, props);
         }
 
+        // Only read the cached values. A blocking call would deadlock if the player
+        // is waiting for a reply from us, like when sending a notification.
         public Variant ?get_mpris_player_prop (string property_name) {
-            try {
-                return props.get ("org.mpris.MediaPlayer2.Player", property_name);
-            } catch (Error e) {}
-            return null;
+            return ((DBusProxy) media_player).get_cached_property (property_name);
         }
 
         public Variant ?get_mpris_prop (string property_name) {
-            try {
-                return props.get ("org.mpris.MediaPlayer2", property_name);
-            } catch (Error e) {}
-            return null;
+            return ((DBusProxy) media_props).get_cached_property (property_name);
         }
     }
 
@@ -58,8 +67,6 @@ namespace SwayNotificationCenter.Widgets.Mpris {
         public signal void properties_changed (string iface,
                                                HashTable<string, Variant> changed,
                                                string[] invalid);
-
-        public abstract Variant get (string iface_name, string property_name) throws Error;
     }
 
     [DBus (name = "org.mpris.MediaPlayer2")]

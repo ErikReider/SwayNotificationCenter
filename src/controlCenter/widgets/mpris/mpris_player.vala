@@ -310,7 +310,7 @@ namespace SwayNotificationCenter.Widgets.Mpris {
                     }
                 } catch (Error e) {
                     critical ("MPRIS (%s) album art error: %s. Using fallback...",
-                              source.media_player.identity, e.message);
+                              source.media_props.identity, e.message);
                 }
                 if (album_art_texture != null) {
                     // Set album art
